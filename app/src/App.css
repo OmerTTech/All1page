@@ -136,6 +136,18 @@ button {
   background: transparent;
 }
 
+/* Ultra FPS modu: uygulama arayüzündeki gereksiz hareketi de kapatır.
+   Panel sayfalarına aynı kural ana süreç tarafından CSS olarak enjekte edilir. */
+[data-fps-mode="ultra"] *,
+[data-fps-mode="ultra"] *::before,
+[data-fps-mode="ultra"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+  will-change: auto !important;
+}
+
 /* Otomatik gizleme — çubuk gizlenince yükseklik sıfır */
 .bar-hidden [data-toolbar] {
   height: 0;

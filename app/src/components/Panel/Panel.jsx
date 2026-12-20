@@ -21,7 +21,7 @@ function swapSectionClass(base, swapActive, selected) {
   return cls;
 }
 
-function swapBadge(selected) {
+function swapBadge(selected, badge) {
   return (
     <span
       className={
@@ -29,7 +29,7 @@ function swapBadge(selected) {
         (selected ? "" : "invisible")
       }
     >
-      1
+      {badge || 1}
     </span>
   );
 }
@@ -47,6 +47,8 @@ export default function Panel({
   swapActive,
   selected,
   onSwapClick,
+  badge,
+  hideHeader,
 }) {
   return (
     <section
@@ -58,36 +60,41 @@ export default function Panel({
       style={style}
       onClick={swapActive ? onSwapClick : undefined}
     >
-      <div className="flex items-center gap-2 px-2.5 py-1.5 bg-[var(--c-surface-h)] border-b border-[var(--c-border-soft)] shrink-0 min-w-0">
-        {swapActive ? swapBadge(selected) : null}
-        <input
-          className={headerInputClass}
-          value={url || ""}
-          spellCheck={false}
-          disabled={!!swapActive}
-          onChange={(e) => onChangeUrl(id, e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") onNavigate(id);
-          }}
-          placeholder={defaultUrl || "gemini.google.com/app"}
-        />
-        <button
-          className={startBtnClass}
-          disabled={!!swapActive}
-          onClick={() => onNavigate(id)}
-          title={t(lang, "start")}
-        >
-          ▶
-        </button>
-        <button
-          className={closeBtnClass}
-          disabled={!!swapActive}
-          onClick={() => onClose(id)}
-          title={t(lang, "closePanel")}
-        >
-          ✕
-        </button>
-      </div>
+      {/* Başlık gizliyken site tüm hücreyi kaplar; seçim modunda (swap/merge)
+          geri gelir ki nişan/numaralar görünsün. */}
+      {hideHeader && !swapActive ? null : (
+        <div className="flex items-center gap-2 px-2.5 py-1.5 bg-[var(--c-surface-h)] border-b border-[var(--c-border-soft)] shrink-0 min-w-0">
+          {swapActive ? swapBadge(selected, badge) : null}
+          <input
+            className={headerInputClass}
+            value={url || ""}
+            data-url-input={id}
+            spellCheck={false}
+            disabled={!!swapActive}
+            onChange={(e) => onChangeUrl(id, e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") onNavigate(id);
+            }}
+            placeholder={defaultUrl || "gemini.google.com/app"}
+          />
+          <button
+            className={startBtnClass}
+            disabled={!!swapActive}
+            onClick={() => onNavigate(id)}
+            title={t(lang, "start")}
+          >
+            ▶
+          </button>
+          <button
+            className={closeBtnClass}
+            disabled={!!swapActive}
+            onClick={() => onClose(id)}
+            title={t(lang, "closePanel") + " (Ctrl+W)"}
+          >
+            ✕
+          </button>
+        </div>
+      )}
       <div
         className="flex-1 min-h-0 bg-[var(--c-app)]"
         ref={(el) => {
@@ -108,6 +115,7 @@ export function EmptyCell({
   swapActive,
   selected,
   onSwapClick,
+  badge,
 }) {
   const [value, setValue] = useState("");
   const start = () => {
@@ -126,7 +134,7 @@ export function EmptyCell({
       onClick={swapActive ? onSwapClick : undefined}
     >
       <div className="flex items-center gap-2 px-2.5 py-1.5 bg-[var(--c-surface-h)] border-b border-dashed border-[var(--c-border-soft)] shrink-0 min-w-0">
-        {swapActive ? swapBadge(selected) : null}
+        {swapActive ? swapBadge(selected, badge) : null}
         <input
           className={headerInputClass}
           value={value}

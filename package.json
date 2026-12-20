@@ -1,9 +1,9 @@
 {
   "name": "all1page",
   "productName": "All1page",
-  "version": "1.4.5",
+  "version": "1.5.0",
   "private": true,
-  "description": "All1page — tek pencerede birden çok site; her panel kendi oturumuyla (Electron).",
+  "description": "All1page — tek pencerede istediğin kadar site; her panel kendi oturumuyla. Birleştirilebilir ızgara, hazır çalışma alanları, Ultra FPS modu (Electron).",
   "author": "Omer",
   "main": "electron/main.js",
   "scripts": {
@@ -11,6 +11,8 @@
     "dev:ui": "vite",
     "build": "vite build",
     "start": "npm run build && electron .",
+    "demo": "npm run build && electron . --demo",
+    "demo:shot": "npm run build && electron . --demo --shot",
     "start:chrome": "npm run build && cross-env ALL1PAGE_CHROME_PROFILE=1 electron .",
     "login:chrome": "cross-env ALL1PAGE_CHROME_PROFILE=1 node electron/chrome-login.js",
     "dev:chrome": "concurrently -k -s first \"vite\" \"wait-on tcp:127.0.0.1:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 ALL1PAGE_CHROME_PROFILE=1 electron .\"",
@@ -41,6 +43,7 @@
   "build": {
     "appId": "com.all1page.app",
     "productName": "All1page",
+    "artifactName": "All1page-Setup-${version}.${ext}",
     "directories": {
       "output": "release",
       "buildResources": "build"

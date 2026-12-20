@@ -44,9 +44,20 @@
 
 </div>
 
+<p align="center"><img src="docs/launcher.png" alt="All1page launcher" width="420"/></p>
+
 ### Features
 
 - **Grid layouts:** 1×4 (default), 2×2, or custom (e.g. 1×8, 2×3, 8×4) — panels resize automatically
+- **Launcher (v1.5):** a small start screen before the app opens: window count (or *Custom* rows × columns), site, session mode (separate session per panel or your Google accounts), ready workspaces and view options — then one **Open app** button
+- **Ready workspaces:** *Research desk* (4×5 with merged panels), *AI side by side* (6 assistants), *Developer desk* — one click builds the whole layout
+- **Merge & split:** select cells and merge them into one bigger panel (`Ctrl + Shift + M`, then `Enter`); select a merged panel alone to split it again
+- **Swap:** click two panels to exchange their places (`Ctrl + Shift + S`)
+- **Ultra FPS mode (⚡):** panels open in stages, background tabs are throttled and page animations are disabled, so 20–40 windows stay smooth
+- **Hide panel headers:** hides the URL / ▶ / ✕ strip so sites use the whole cell; together with auto-hide toolbar and fullscreen you get a clean, borderless wall of websites
+- **Refresh menu (⟳):** reload open panels, reload + open empty cells, or only open empty cells (keys `1` / `2` / `3`)
+- **Close focused panel:** `Ctrl + W`
+- **Built to be extended:** hidden extension points (toolbar buttons, pop-up panels, progress strip) let you turn All1page into a purpose-built private tool — see [docs/EXTENSIONS.md](docs/EXTENSIONS.md)
 - **Stack mode:** In 2×2 and custom grids, rows are never compressed; each row keeps screen height and the app scrolls down to reach the rest
 - **Multi-account:** Each panel keeps its own persistent session — run multiple Google accounts at the same time. Optionally sign in once in Chrome: the toolbar account button opens the account list, and the app picks up the open accounts automatically
 - **URL bar:** Open any site/URL per panel, not just Gemini
@@ -73,6 +84,8 @@ npm install                # install dependencies
 npm run dev                # Vite + Electron hot reload
 npm run dev:ui             # UI only in the browser
 npm run start              # build + run (no packaging)
+npm run demo               # showcase: Research desk, fullscreen, no headers
+npm run demo:shot          # same + screenshots to Desktop\All1page-screenshots
 npm run dir                # fast unpacked .exe (testing)
 npm run dist               # build NSIS Setup (release/)
 npm run dist:portable      # portable .exe (no installation)
@@ -95,6 +108,7 @@ setx GH_TOKEN "github_pat_..."
 
 ### Version History
 
+- **v1.5.0** — Launcher with window count / Custom rows × columns, site and session choice; ready workspaces; merge & split panels; swap shortcut; Ultra FPS mode; hide panel headers; refresh menu; `Ctrl + W`; error boundary; hidden extension points; `npm run demo` showcase mode
 - **v1.4.5** — Chrome-like panel switching: `Ctrl+Tab` goes to the next panel, `Ctrl+Shift+Tab` to the previous one, in row-major order (in 2×4: 1→2→3→4→5→6→7→8), so the same prompt can be pasted into every panel with `Ctrl+V` → `Ctrl+Tab` → `Ctrl+V` and no mouse. Works with 8 or more panels and while the toolbar has focus. A panel that sits outside the visible area is scrolled into view just enough to take focus
 - **v1.4.4** — The app now uses its own empty Google profile instead of copying your personal Chrome profile, so "Add account" only shows the accounts you added to the app. Those accounts persist across restarts. Google does not allow signing in inside an embedded window, so "Sign in with Google" on a site like ChatGPT now runs in real Chrome on the app's own profile: close Chrome and the panel refreshes, already signed in. Your personal Chrome is never opened
 - **v1.4.3** — Reverted, use v1.4.4
@@ -141,6 +155,15 @@ Otomatik güncelleme açılırken kontrol eder; yeni sürüm varsa sağ altta "Y
 | Özellik | Açıklama |
 |---|---|
 | **Panel Izgarası** | 1×4 (varsayılan), 2×2 veya Custom (ör. 1×8, 2×3, 8×4) — panel sayısı ızgaraya göre otomatik değişir |
+| **Açılış Ekranı (v1.5)** | Uygulama açılmadan önce küçük bir ekran: pencere sayısı (ya da *Custom* satır × sütun), site, oturum modu (her panel ayrı oturum ya da Google hesaplarım), hazır çalışma alanları ve görünüm seçenekleri — sonra tek bir **Uygulamayı aç** düğmesi |
+| **Hazır Çalışma Alanları** | *Araştırma masası* (birleşik panelli 4×5), *Yapay zekâ karşılaştırma* (6 asistan), *Geliştirici masası* — tek tıkla tüm düzen kurulur |
+| **Birleştir & Ayır** | Hücreleri seçip tek büyük panelde birleştir (`Ctrl + Shift + M`, sonra `Enter`); birleşik paneli tek seçip yeniden ayır |
+| **Yer Değiştir** | İki panele tıklayıp yerlerini değiştir (`Ctrl + Shift + S`) |
+| **Ultra FPS Modu (⚡)** | Paneller kademeli açılır, arka plan sekmeleri kısılır, animasyonlar kapanır; 20–40 pencere akıcı kalır |
+| **Panel Başlıklarını Gizle** | URL / ▶ / ✕ şeridi gizlenir, site hücrenin tamamını kullanır; otomatik gizlenen çubuk ve tam ekranla çerçevesiz bir site duvarı elde edersin |
+| **Yenileme Menüsü (⟳)** | Açıkları yenile, yenile + boşları aç ya da yalnız boşları aç (`1` / `2` / `3`) |
+| **Odaktaki Paneli Kapat** | `Ctrl + W` |
+| **Genişletilebilir** | Gizli eklenti noktaları (araç çubuğu düğmesi, açılır pencere, ilerleme şeridi) ile All1page belirli bir iş için özel bir araca dönüştürülebilir — bkz. [docs/EXTENSIONS.md](docs/EXTENSIONS.md) |
 | **Yığın Modu** | 2×2 ve Custom ızgarada satırlar sıkıştırılmaz; her satır ekran yüksekliğinde kalır, alt panellere uygulama kaydırılarak ulaşılır |
 | **Çoklu Hesap** | Her panel kendi kalıcı oturumuyla çalışır — 4 farklı Google hesabı, 4 ayrı sohbet. Sağ üstteki hesap düğmesiyle Chrome'daki hesap listesi açılır, açık hesaplar uygulamaya devralınır |
 | **URL Çubuğu** | Her panelde URL girilebilir; sadece Gemini değil her site açılır |
@@ -163,6 +186,8 @@ npm install                # bağımlılıkları kur
 npm run dev                # Vite + Electron canlı yenileme
 npm run dev:ui             # sadece tarayıcıda UI testi
 npm run start              # derle + paketlemeden aç
+npm run demo               # vitrin: Araştırma masası, tam ekran, başlıksız
+npm run demo:shot          # aynısı + Masaüstü\All1page-screenshots'a ekran görüntüsü
 npm run dir                # hızlı unpacked exe (test için)
 npm run dist               # NSIS Setup üret (release/ klasörüne)
 npm run dist:portable      # kurulumsuz portable exe
@@ -173,13 +198,17 @@ npm run dist:publish       # build + Setup + latest.yml → GitHub Release'e yü
 
 ```
 electron/
-  main.js          ← Ana süreç: pencere, WebContentsView, IPC
+  main.js          ← Ana süreç: pencere, WebContentsView, IPC, FPS modu, kısayollar
+  launcher.html    ← Açılış ekranı (launcher.js + launcher-preload.js)
+  workspaces.js    ← Hazır çalışma alanları (birleşik hücreli düzenler)
+  extensions/      ← Gizli eklentilerin ana süreç tarafı
   preload.js       ← contextBridge: window.grid API
   updater.js       ← Otomatik güncelleme (GitHub Releases)
   publish.js       ← Yayın sonrası draft-onay script'i
 app/
   src/
     App.jsx              ← Ana bileşen
+    extensions/          ← Gizli eklenti kaydı (varsayılan kapalı)
     i18n.js              ← TR/EN/AZ çeviriler
     components/
       Panel/Panel.jsx          ← Tek panel
@@ -235,6 +264,7 @@ tarayıcı görünümü** (Electron `WebContentsView` + `persist:` session parti
 
 ### Sürüm Geçmişi
 
+- **v1.5.0** — Açılış ekranı (pencere sayısı / Custom satır × sütun, site ve oturum seçimi); hazır çalışma alanları; panel birleştirme ve ayırma; yer değiştirme kısayolu; Ultra FPS modu; panel başlıklarını gizleme; yenileme menüsü; `Ctrl + W`; hata sınırı; gizli eklenti noktaları; `npm run demo` vitrin modu
 - **v1.4.5** — Chrome tarzı panel geçişi: `Ctrl+Tab` bir sonraki panele, `Ctrl+Shift+Tab` öncekine gidiyor ve sıra satır başı soldan sağa (2×4'te 1→2→3→4→5→6→7→8). Aynı prompt'u her panele `Ctrl+V` → `Ctrl+Tab` → `Ctrl+V` ile, fare kullanmadan yapıştırabilirsin. 8 ve daha fazla panelde de çalışıyor, araç çubuğundayken de. Görünmeyen panel odak alabilsin diye gerektiği kadar kaydırılıyor
 - **v1.4.4** — Uygulama artık senin kişisel Chrome profilini kopyalamıyor, kendi boş profilini kullanıyor; "Hesap ekle"de sadece uygulamaya eklediğin hesaplar görünüyor ve bu hesaplar her açılışta kalıcı. Google gömülü pencerede girişe izin vermediği için "Google ile giriş yap" artık uygulamanın kendi profilinde gerçek Chrome'da yapılıyor; Chrome'u kapatınca panel girişli halde tazeleniyor. Senin Chrome'un hiç açılmıyor
 - **v1.4.3** — Geri alındı, yerine v1.4.4
@@ -269,6 +299,13 @@ tarayıcı görünümü** (Electron `WebContentsView` + `persist:` session parti
 
 ### Xüsusiyyətlər
 
+- **Başlanğıc ekranı (v1.5):** tətbiq açılmadan əvvəl pəncərə sayı (və ya *Custom* sətir × sütun), sayt, sessiya rejimi, hazır iş sahələri və görünüş seçimləri — sonra tək **Tətbiqi aç** düyməsi
+- **Hazır iş sahələri:** *Araşdırma masası* (birləşmiş panelli 4×5), *Süni intellekt müqayisəsi*, *Developer masası*
+- **Birləşdir və ayır:** xanaları seçib bir böyük paneldə birləşdir (`Ctrl + Shift + M`, sonra `Enter`)
+- **Yer dəyiş:** iki panelin yerini dəyiş (`Ctrl + Shift + S`)
+- **Ultra FPS rejimi (⚡):** 20–40 pəncərə axıcı qalır
+- **Panel başlıqlarını gizlə**, **yeniləmə menyusu (⟳)**, **`Ctrl + W` ilə paneli bağla**
+- **Genişləndirilə bilən:** gizli əlavə nöqtələri — bax [docs/EXTENSIONS.md](docs/EXTENSIONS.md)
 - **Şəbəkə növləri:** 1×4 (susmaya görə), 2×2 və ya xüsusi (məs. 1×8, 2×3, 8×4)
 - **Yığın rejimi:** 2×2 və xüsusi şəbəkədə sətirlər sıxılmır; hər sətir ekran hündürlüyündə qalır, qalan panellər üçün tətbiq aşağı sürüşdürülür
 - **Çoxlu hesab:** Hər panel öz qalıcı sessiyasını saxlayır — eyni anda bir neçə Google hesabı istifadə edin. Sağ yuxarıdakı hesab düyməsi ilə Chrome-dakı hesab siyahısı açılır, açıq hesaplar tətbiqə avtomatik götürülür
@@ -310,6 +347,7 @@ setx GH_TOKEN "github_pat_..."
 
 ### Versiya tarixçəsi
 
+- **v1.5.0** — Başlanğıc ekranı, hazır iş sahələri, panel birləşdirmə və ayırma, Ultra FPS rejimi, panel başlıqlarını gizlətmə, yeniləmə menyusu, `Ctrl + W`, gizli əlavə nöqtələri
 - **v1.4.5** — Chrome üslü panel keçidi: `Ctrl+Tab` növbəti panellə keçir, `Ctrl+Shift+Tab` əvvəlki panelə, sıra isə sətır başından sağa (2×4-də 1→2→3→4→5→6→7→8). Eyni promptu hər panelyə `Ctrl+V` → `Ctrl+Tab` → `Ctrl+V` ilə, siçan istifadə etmədən yapışdıra bilərsən. 8 və daha çox paneldə də, alətlər zolağı fokusdayken də işləyir. Görünməyən panel fokus ala bilsin deyə lazım qədər sürüşdürülür
 - **v1.4.4** — Tətbiq artıq sənin şəxsi Chrome profilini kopyalamır, öz boş profilini istifadə edir; "Hesab əlavə et"də yalnız tətbiqə əlavə etdiyin hesablar görünür və bu hesablar hər açılışda qalıcıdır. Google gömülü pəncərədə girişə icazə vermədiyi üçün "Google ilə giriş et" indi tətbiqin öz profilində real Chrome-da aparılır; Chrome-u bağlayanda panel girişli yenilənir. Sənin Chrome-un heç açılmır
 - **v1.4.3** — Geri alındı, yerinə v1.4.4

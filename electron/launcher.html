@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    />
+    <title>All1page</title>
+    <style>
+      :root {
+        --bg: #0d1117;
+        --card: #131a23;
+        --elev: #1a2230;
+        --border: #26303f;
+        --text: #e6edf6;
+        --dim: #9aa7b8;
+        --mute: #6b7889;
+        --blue: #2f6bff;
+        --violet: #7a4dff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font: 13px/1.45 "Segoe UI", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
+      .scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 22px 24px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 22px;
+        background: linear-gradient(90deg, #7ab3ff, #b08cff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .ver {
+        color: var(--mute);
+        font-size: 11px;
+      }
+      .lang {
+        margin-left: auto;
+        display: flex;
+        gap: 4px;
+      }
+      .lang button {
+        padding: 3px 8px;
+        font-size: 11px;
+      }
+      .sub {
+        color: var(--dim);
+        margin: -6px 0 0;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 14px 16px;
+      }
+      .card h2 {
+        margin: 0 0 10px;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      label.inline {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--dim);
+      }
+      input[type="number"],
+      input[type="text"] {
+        background: var(--elev);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+        padding: 6px 8px;
+        font: inherit;
+        outline: none;
+      }
+      input[type="number"] {
+        width: 70px;
+      }
+      input[type="text"] {
+        flex: 1;
+        min-width: 220px;
+      }
+      input:focus {
+        border-color: #4a7dfc;
+      }
+      input:disabled {
+        opacity: 0.45;
+      }
+      button {
+        font: inherit;
+        color: var(--text);
+        background: var(--elev);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 6px 10px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: #4a7dfc;
+      }
+      .chip.on,
+      .lang button.on {
+        background: linear-gradient(135deg, var(--blue), var(--violet));
+        border-color: transparent;
+        color: #fff;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .hint {
+        color: var(--mute);
+        font-size: 11px;
+        margin-top: 8px;
+      }
+      .ws {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 8px;
+      }
+      .ws button {
+        text-align: left;
+        padding: 10px;
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+      }
+      .ws button.on {
+        border-color: #7a4dff;
+        background: rgba(122, 77, 255, 0.14);
+      }
+      .ws b {
+        display: block;
+        margin-bottom: 2px;
+      }
+      .ws small {
+        color: var(--dim);
+        font-size: 11px;
+      }
+      .mini {
+        flex: none;
+        display: grid;
+        gap: 2px;
+        width: 54px;
+        height: 40px;
+      }
+      .mini i {
+        border-radius: 2px;
+        background: linear-gradient(135deg, #2f6bff, #7a4dff);
+        opacity: 0.85;
+      }
+      .opts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 16px;
+      }
+      .opts label {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        cursor: pointer;
+      }
+      .opts small {
+        display: block;
+        color: var(--mute);
+        font-size: 11px;
+      }
+      input[type="checkbox"],
+      input[type="radio"] {
+        accent-color: #4a7dfc;
+        margin-top: 2px;
+      }
+      .acc {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 8px;
+      }
+      .acc div {
+        background: var(--elev);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 5px 8px;
+        font-size: 12px;
+      }
+      footer {
+        border-top: 1px solid var(--border);
+        padding: 12px 24px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #0f141c;
+      }
+      footer .summary {
+        color: var(--dim);
+        font-size: 12px;
+      }
+      #open {
+        margin-left: auto;
+        padding: 10px 26px;
+        font-weight: 700;
+        font-size: 14px;
+        border: none;
+        color: #fff;
+        background: linear-gradient(135deg, var(--blue), var(--violet));
+        box-shadow: 0 6px 20px rgba(47, 107, 255, 0.3);
+      }
+      #open:hover {
+        filter: brightness(1.1);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="scroll">
+        <header>
+          <h1>All1page</h1>
+          <span class="ver" id="ver"></span>
+          <div class="lang" id="langs"></div>
+        </header>
+        <p class="sub" data-t="subtitle"></p>
+
+        <section class="card">
+          <h2 data-t="workspaces"></h2>
+          <div class="ws" id="ws"></div>
+          <div class="hint" data-t="workspacesHint"></div>
+        </section>
+
+        <section class="card" id="gridCard">
+          <h2 data-t="windows"></h2>
+          <div class="row">
+            <label class="inline" id="countWrap"
+              ><span data-t="count"></span> <input type="number" id="count" min="1" max="96"
+            /></label>
+            <label class="inline"><input type="checkbox" id="custom" /> Custom</label>
+            <label class="inline customOnly"
+              ><span data-t="rows"></span> <input type="number" id="rows" min="1" max="8"
+            /></label>
+            <label class="inline customOnly"
+              ><span data-t="cols"></span> <input type="number" id="cols" min="1" max="12"
+            /></label>
+          </div>
+          <div class="hint" data-t="windowsHint"></div>
+        </section>
+
+        <section class="card" id="siteCard">
+          <h2 data-t="site"></h2>
+          <div class="chips" id="sites"></div>
+          <div class="row" style="margin-top: 8px">
+            <input type="text" id="url" spellcheck="false" />
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 data-t="accounts"></h2>
+          <div class="opts">
+            <label
+              ><input type="radio" name="sess" value="isolated" />
+              <span><span data-t="isolated"></span><small data-t="isolatedHint"></small></span
+            ></label>
+            <label
+              ><input type="radio" name="sess" value="chrome" />
+              <span><span data-t="chrome"></span><small data-t="chromeHint"></small></span
+            ></label>
+          </div>
+          <div id="chromeBox" style="margin-top: 10px">
+            <div class="row">
+              <button id="addAcc" data-t="addAccount"></button>
+              <button id="scanAcc" data-t="scanAccounts"></button>
+              <span class="hint" id="accState" style="margin: 0"></span>
+            </div>
+            <div class="acc" id="accList"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 data-t="options"></h2>
+          <div class="opts">
+            <label
+              ><input type="checkbox" id="fpsMode" />
+              <span>⚡ Ultra FPS<small data-t="fpsHint"></small></span></label
+            >
+            <label
+              ><input type="checkbox" id="fullscreen" />
+              <span><span data-t="fullscreen"></span><small data-t="fullscreenHint"></small></span
+            ></label>
+            <label
+              ><input type="checkbox" id="headersHidden" />
+              <span><span data-t="headers"></span><small data-t="headersHint"></small></span
+            ></label>
+            <label
+              ><input type="checkbox" id="autoHide" />
+              <span><span data-t="autoHide"></span><small data-t="autoHideHint"></small></span
+            ></label>
+            <label
+              ><input type="checkbox" id="stack" />
+              <span><span data-t="stack"></span><small data-t="stackHint"></small></span
+            ></label>
+            <label
+              ><input type="checkbox" id="showLauncher" />
+              <span><span data-t="showLauncher"></span><small data-t="showLauncherHint"></small></span
+            ></label>
+          </div>
+        </section>
+      </div>
+      <footer>
+        <span class="summary" id="summary"></span>
+        <button id="open" data-t="open"></button>
+      </footer>
+    </div>
+
+    <script>
+      const I18N = {
+        tr: {
+          subtitle: "Tek pencerede istediğin kadar site — her panel kendi oturumuyla.",
+          workspaces: "Hazır çalışma alanları",
+          workspacesHint: "Bir alan seçersen pencere sayısı ve site seçimi o düzene göre kurulur. Tekrar tıklayınca seçim kalkar.",
+          windows: "Pencereler",
+          count: "Pencere sayısı",
+          rows: "Satır",
+          cols: "Sütun",
+          windowsHint: "Custom işaretliyse satır × sütun kadar pencere açılır. Paneller uygulama içinde birleştirilebilir (merge) ve yer değiştirebilir.",
+          site: "Site",
+          accounts: "Hesap ve oturum",
+          isolated: "Her panel ayrı oturum",
+          isolatedHint: "Her pencere ayrı çerez deposu kullanır: aynı sitede farklı hesaplar.",
+          chrome: "Google hesaplarım",
+          chromeHint: "Tüm paneller uygulamanın Chrome profilini paylaşır; eklediğin Google hesapları hazır gelir.",
+          addAccount: "Hesap ekle (Chrome)",
+          scanAccounts: "Hesapları algıla",
+          scanning: "Algılanıyor…",
+          noAccounts: "Henüz hesap yok",
+          options: "Görünüm ve performans",
+          fpsHint: "Paneller kademeli açılır, arka plan ve animasyonlar kısılır (20–40 pencere)",
+          fullscreen: "Tam ekran başla",
+          fullscreenHint: "Uygulama çerçevesiz tam ekranda açılır",
+          headers: "Panel başlıklarını gizle",
+          headersHint: "URL / ▶ / ✕ şeridi gizlenir, sitelere daha çok alan kalır",
+          autoHide: "Araç çubuğunu gizle",
+          autoHideHint: "Fare üst kenara gelince görünür",
+          stack: "Yığın modu",
+          stackHint: "Satırlar sıkışmaz, aşağı kaydırarak ilerlersin",
+          showLauncher: "Bu ekranı her açılışta göster",
+          showLauncherHint: "Kapatırsan son seçimlerle doğrudan açılır (Ayarlar'dan geri açılır)",
+          open: "Uygulamayı aç",
+          summaryWs: "hazır alan",
+          summaryWin: "pencere",
+        },
+        en: {
+          subtitle: "As many websites as you want in one window — every panel with its own session.",
+          workspaces: "Ready workspaces",
+          workspacesHint: "Picking a workspace sets the window count and sites for you. Click again to clear it.",
+          windows: "Windows",
+          count: "Window count",
+          rows: "Rows",
+          cols: "Columns",
+          windowsHint: "With Custom checked, rows × columns windows are opened. Panels can be merged and swapped inside the app.",
+          site: "Site",
+          accounts: "Account & session",
+          isolated: "Separate session per panel",
+          isolatedHint: "Every window has its own cookie store: different accounts on the same site.",
+          chrome: "My Google accounts",
+          chromeHint: "All panels share the app's Chrome profile; Google accounts you added are signed in.",
+          addAccount: "Add account (Chrome)",
+          scanAccounts: "Detect accounts",
+          scanning: "Detecting…",
+          noAccounts: "No accounts yet",
+          options: "Look & performance",
+          fpsHint: "Panels open in stages, background work and animations are throttled (20–40 windows)",
+          fullscreen: "Start fullscreen",
+          fullscreenHint: "The app opens borderless fullscreen",
+          headers: "Hide panel headers",
+          headersHint: "Hides the URL / ▶ / ✕ strip for more room",
+          autoHide: "Auto-hide toolbar",
+          autoHideHint: "Appears when the mouse reaches the top edge",
+          stack: "Stack mode",
+          stackHint: "Rows keep full height, scroll down for more",
+          showLauncher: "Show this screen on every start",
+          showLauncherHint: "If off, the app opens with your last choices (turn it back on in Settings)",
+          open: "Open app",
+          summaryWs: "workspace",
+          summaryWin: "windows",
+        },
+        az: {
+          subtitle: "Bir pəncərədə istədiyin qədər sayt — hər panel öz sessiyası ilə.",
+          workspaces: "Hazır iş sahələri",
+          workspacesHint: "Sahə seçsən pəncərə sayı və saytlar o düzənə görə qurulur. Yenidən klikləyəndə seçim götürülür.",
+          windows: "Pəncərələr",
+          count: "Pəncərə sayı",
+          rows: "Sətir",
+          cols: "Sütun",
+          windowsHint: "Custom seçilibsə sətir × sütun qədər pəncərə açılır. Panelləri tətbiqin içində birləşdirmək və yerini dəyişmək olar.",
+          site: "Sayt",
+          accounts: "Hesab və sessiya",
+          isolated: "Hər panel ayrı sessiya",
+          isolatedHint: "Hər pəncərə ayrı cookie anbarı işlədir: eyni saytda fərqli hesablar.",
+          chrome: "Google hesablarım",
+          chromeHint: "Bütün panellər tətbiqin Chrome profilini paylaşır; əlavə etdiyin hesablar hazır gəlir.",
+          addAccount: "Hesab əlavə et (Chrome)",
+          scanAccounts: "Hesabları tap",
+          scanning: "Axtarılır…",
+          noAccounts: "Hələ hesab yoxdur",
+          options: "Görünüş və performans",
+          fpsHint: "Panellər mərhələli açılır, arxa fon və animasiyalar azaldılır (20–40 pəncərə)",
+          fullscreen: "Tam ekranla başla",
+          fullscreenHint: "Tətbiq çərçivəsiz tam ekranda açılır",
+          headers: "Panel başlıqlarını gizlə",
+          headersHint: "URL / ▶ / ✕ zolağı gizlənir, saytlara daha çox yer qalır",
+          autoHide: "Paneli avtomatik gizlə",
+          autoHideHint: "Siçan yuxarı kənara gələndə görünür",
+          stack: "Yığın rejimi",
+          stackHint: "Sətirlər sıxılmır, aşağı sürüşdürərək davam edirsən",
+          showLauncher: "Bu ekranı hər açılışda göstər",
+          showLauncherHint: "Bağlasan son seçimlərlə birbaşa açılır (Ayarlardan geri açılır)",
+          open: "Tətbiqi aç",
+          summaryWs: "hazır sahə",
+          summaryWin: "pəncərə",
+        },
+      };
+
+      const SITES = [
+        ["Gemini", "https://gemini.google.com/app"],
+        ["ChatGPT", "https://chatgpt.com/"],
+        ["Claude", "https://claude.ai/new"],
+        ["Perplexity", "https://www.perplexity.ai/"],
+        ["Copilot", "https://copilot.microsoft.com/"],
+        ["Google", "https://www.google.com/"],
+        ["YouTube", "https://www.youtube.com/"],
+        ["Gmail", "https://mail.google.com/"],
+      ];
+
+      const $ = (id) => document.getElementById(id);
+      let lang = "tr";
+      let workspaces = [];
+      let state = {};
+
+      function tr(key) {
+        return (I18N[lang] && I18N[lang][key]) || I18N.tr[key] || key;
+      }
+
+      function applyLang() {
+        document.documentElement.lang = lang;
+        for (const el of document.querySelectorAll("[data-t]")) el.textContent = tr(el.dataset.t);
+        const box = $("langs");
+        box.replaceChildren();
+        for (const l of ["tr", "en", "az"]) {
+          const b = document.createElement("button");
+          b.textContent = l.toUpperCase();
+          if (l === lang) b.className = "on";
+          b.addEventListener("click", () => {
+            lang = l;
+            applyLang();
+            renderWorkspaces();
+            renderSummary();
+          });
+          box.appendChild(b);
+        }
+      }
+
+      function renderWorkspaces() {
+        const box = $("ws");
+        box.replaceChildren();
+        for (const w of workspaces) {
+          const b = document.createElement("button");
+          if (state.workspace === w.id) b.className = "on";
+          const mini = document.createElement("span");
+          mini.className = "mini";
+          mini.style.gridTemplateColumns = "repeat(" + w.cols + ", 1fr)";
+          mini.style.gridTemplateRows = "repeat(" + w.rows + ", 1fr)";
+          for (const p of w.panels) {
+            const i = document.createElement("i");
+            i.style.gridColumn = p.c + 1 + " / span " + (p.cs || 1);
+            i.style.gridRow = p.r + 1 + " / span " + (p.rs || 1);
+            mini.appendChild(i);
+          }
+          const txt = document.createElement("span");
+          const name = document.createElement("b");
+          name.textContent = (w.name && (w.name[lang] || w.name.en)) || w.id;
+          const desc = document.createElement("small");
+          desc.textContent = (w.desc && (w.desc[lang] || w.desc.en)) || "";
+          txt.append(name, desc);
+          b.append(mini, txt);
+          b.addEventListener("click", () => {
+            state.workspace = state.workspace === w.id ? "" : w.id;
+            renderWorkspaces();
+            syncDisabled();
+          });
+          box.appendChild(b);
+        }
+      }
+
+      function renderSites() {
+        const box = $("sites");
+        box.replaceChildren();
+        for (const [name, url] of SITES) {
+          const b = document.createElement("button");
+          b.className = "chip" + (state.url === url ? " on" : "");
+          b.textContent = name;
+          b.addEventListener("click", () => {
+            state.url = url;
+            $("url").value = url;
+            renderSites();
+          });
+          box.appendChild(b);
+        }
+      }
+
+      function syncDisabled() {
+        const ws = !!state.workspace;
+        const custom = $("custom").checked;
+        for (const el of document.querySelectorAll(".customOnly")) el.style.display = custom ? "" : "none";
+        $("countWrap").style.display = custom ? "none" : "";
+        for (const id of ["count", "custom", "rows", "cols", "url"]) $(id).disabled = ws;
+        $("gridCard").style.opacity = ws ? 0.5 : 1;
+        $("siteCard").style.opacity = ws ? 0.5 : 1;
+        renderSummary();
+      }
+
+      function renderSummary() {
+        const w = workspaces.find((x) => x.id === state.workspace);
+        let text;
+        if (w) {
+          text = (w.name[lang] || w.name.en) + " · " + w.rows + "×" + w.cols + " · " + w.panels.length + " " + tr("summaryWin");
+        } else if ($("custom").checked) {
+          const r = Number($("rows").value) || 1;
+          const c = Number($("cols").value) || 1;
+          text = r + "×" + c + " · " + r * c + " " + tr("summaryWin");
+        } else {
+          text = (Number($("count").value) || 1) + " " + tr("summaryWin");
+        }
+        $("summary").textContent = text;
+      }
+
+      function setSession(mode, scan) {
+        state.sessionMode = mode;
+        for (const r of document.querySelectorAll('input[name="sess"]')) r.checked = r.value === mode;
+        $("chromeBox").style.display = mode === "chrome" ? "" : "none";
+        if (mode === "chrome" && scan) loadAccounts(false);
+      }
+
+      async function loadAccounts(force) {
+        $("accState").textContent = tr("scanning");
+        const res = await window.launcher.accounts(force);
+        const list = $("accList");
+        list.replaceChildren();
+        const accs = (res && res.accounts) || [];
+        for (const a of accs) {
+          const d = document.createElement("div");
+          d.textContent = "● " + (a.email || a);
+          list.appendChild(d);
+        }
+        $("accState").textContent = accs.length ? accs.length + " ✓" : tr("noAccounts");
+      }
+
+      function collect() {
+        return {
+          workspace: state.workspace || "",
+          count: Number($("count").value) || 4,
+          custom: $("custom").checked,
+          rows: Number($("rows").value) || 2,
+          cols: Number($("cols").value) || 3,
+          url: $("url").value.trim() || state.url,
+          sessionMode: state.sessionMode,
+          fpsMode: $("fpsMode").checked,
+          fullscreen: $("fullscreen").checked,
+          headersHidden: $("headersHidden").checked,
+          autoHide: $("autoHide").checked,
+          stack: $("stack").checked,
+          showLauncher: $("showLauncher").checked,
+        };
+      }
+
+      async function main() {
+        const init = await window.launcher.init();
+        const p = init.prefs;
+        workspaces = init.workspaces || [];
+        const nav = (navigator.language || "").toLowerCase();
+        lang = ["tr", "en", "az"].includes(init.lang) ? init.lang : nav.startsWith("az") ? "az" : nav.startsWith("en") ? "en" : "tr";
+        $("ver").textContent = "v" + init.version;
+        state = { workspace: p.workspace, url: p.url, sessionMode: p.sessionMode };
+        $("count").value = p.count;
+        $("custom").checked = p.custom;
+        $("rows").value = p.rows;
+        $("cols").value = p.cols;
+        $("url").value = p.url;
+        for (const k of ["fpsMode", "fullscreen", "headersHidden", "autoHide", "stack", "showLauncher"]) $(k).checked = !!p[k];
+        applyLang();
+        renderWorkspaces();
+        renderSites();
+        setSession(p.sessionMode);
+        syncDisabled();
+
+        for (const id of ["count", "rows", "cols"]) $(id).addEventListener("input", renderSummary);
+        $("custom").addEventListener("change", syncDisabled);
+        $("url").addEventListener("input", () => {
+          state.url = $("url").value.trim();
+          renderSites();
+        });
+        for (const r of document.querySelectorAll('input[name="sess"]')) {
+          r.addEventListener("change", () => setSession(r.value, true));
+        }
+        $("addAcc").addEventListener("click", () => window.launcher.addAccount());
+        $("scanAcc").addEventListener("click", () => loadAccounts(true));
+        $("open").addEventListener("click", () => window.launcher.open(collect()));
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && e.target.tagName !== "BUTTON") window.launcher.open(collect());
+        });
+        $("open").focus();
+      }
+
+      main();
+    </script>
+  </body>
+</html>

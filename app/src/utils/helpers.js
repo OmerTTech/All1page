@@ -14,7 +14,9 @@ export const STORAGE_THEME = "all1page-theme-v1";
 export const STORAGE_PANELS = "all1page-panels-v1";
 export const STORAGE_STACK = "all1page-stack-v1";
 export const STORAGE_DEFAULT_URL = "all1page-default-url-v1";
-export const STORAGE_SNIPPET = "all1page-snippet-v1";
+export const STORAGE_FPS_MODE = "all1page-fps-mode-v1";
+export const STORAGE_MERGE = "all1page-merge-v1";
+export const STORAGE_HEADERS_HIDDEN = "all1page-headers-hidden-v1";
 
 export const REVEAL_ZONE = 6;
 export const HIDE_THRESHOLD = 90;
@@ -29,11 +31,30 @@ export function loadJson(key, fallback) {
   return fallback;
 }
 
+// Adres çubuğu davranışı (Chrome gibi): yazılan şey adrese benziyorsa
+// açılır, benzemiyorsa Google'da aranır.
+//   "chatgpt.com"          → https://chatgpt.com
+//   "localhost:5173"       → http://localhost:5173
+//   "react hooks nedir"    → https://www.google.com/search?q=react+hooks+nedir
+export const SEARCH_URL = "https://www.google.com/search?q=";
+
+export function looksLikeUrl(text) {
+  const s = String(text || "").trim();
+  if (!s || /\s/.test(s)) return false;
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) return true;
+  if (/^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?(\/.*)?$/i.test(s)) return true;
+  // alan adı: en az bir nokta ve harfli bir uzantı (example.com, sub.site.az/yol)
+  return /^[^\s/?#]+\.[a-z]{2,}(:\d+)?([/?#].*)?$/i.test(s);
+}
+
 export function normalizeUrl(raw) {
-  let u = String(raw || "").trim();
+  const u = String(raw || "").trim();
   if (!u) return DEFAULT_URL;
-  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
-  return u;
+  if (!looksLikeUrl(u)) return SEARCH_URL + encodeURIComponent(u).replace(/%20/g, "+");
+  if (/^https?:\/\//i.test(u)) return u;
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(u)) return SEARCH_URL + encodeURIComponent(u);
+  if (/^(localhost|\d{1,3}(\.\d{1,3}){3})/i.test(u)) return "http://" + u;
+  return "https://" + u;
 }
 
 export function clampDim(n, max) {
@@ -106,6 +127,36 @@ export function initialCellsFor(layout, dims) {
     cells[cellKey(Math.floor(i / cols), i % cols)] = i;
   }
   return cells;
+}
+
+// Görsel sırada ilk "target" panel var olana kadar boş hücreleri doldurur.
+// Toplu prompt dağıtımı seçilen pencere sayısından az açık panel varsa burada
+// otomatik açılır (kullanıcı ▶ ile tek tek açmak zorunda kalmaz).
+// Yeni nesne döndürür (reflowCells ile aynı sebep: aynı referans re-render
+// tetiklemez ve syncPanels çalışmaz).
+// Dönen "ids" görsel sıradaki ilk target panelin id listesidir; sıra renderer'ın
+// hücre sırasıdır, main'e bu sırayla gönderilir.
+// Hedef rows*cols'tan büyükse kapasiteye kadar açılır, "short" true döner.
+export function planEnsurePanels(cells, rows, cols, target, nextId) {
+  const next = { ...(cells || {}) };
+  const ids = [];
+  const newIds = [];
+  const want = Math.max(0, Math.floor(target) || 0);
+  let id = Number.isFinite(nextId) ? nextId : 0;
+  for (let r = 0; r < rows && ids.length < want; r++) {
+    for (let c = 0; c < cols && ids.length < want; c++) {
+      const key = cellKey(r, c);
+      if (next[key] != null) {
+        ids.push(next[key]);
+        continue;
+      }
+      next[key] = id;
+      ids.push(id);
+      newIds.push(id);
+      id++;
+    }
+  }
+  return { cells: next, ids, newIds, nextId: id, short: ids.length < want };
 }
 
 export const PANELS_V2 = 2;

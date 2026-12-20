@@ -21,9 +21,6 @@ contextBridge.exposeInMainWorld("grid", {
   forward(id) {
     ipcRenderer.send("grid:forward", id);
   },
-  injectPrompt(text) {
-    return ipcRenderer.invoke("grid:inject-prompt", text);
-  },
   toggleSleep(id) {
     ipcRenderer.send("grid:sleep", id);
   },
@@ -81,5 +78,52 @@ contextBridge.exposeInMainWorld("grid", {
   },
   setSettingsOverlay(open) {
     ipcRenderer.send("grid:set-settings-overlay", !!open);
+  },
+  setFullscreen(on) {
+    ipcRenderer.send("grid:set-fullscreen", !!on);
+  },
+  setFpsMode(on) {
+    ipcRenderer.send("grid:set-fps-mode", !!on);
+  },
+  wakeAll() {
+    ipcRenderer.send("grid:wake-all");
+  },
+  resetAll() {
+    return ipcRenderer.invoke("grid:reset-all");
+  },
+  getLaunchConfig() {
+    return ipcRenderer.invoke("grid:get-launch-config");
+  },
+  getShowLauncher() {
+    return ipcRenderer.invoke("grid:get-show-launcher");
+  },
+  setShowLauncher(on) {
+    ipcRenderer.send("grid:set-show-launcher", !!on);
+  },
+  onShortcut(callback) {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on("grid:shortcut", listener);
+    return () => ipcRenderer.removeListener("grid:shortcut", listener);
+  },
+  onClosePanel(callback) {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on("grid:close-panel", listener);
+    return () => ipcRenderer.removeListener("grid:close-panel", listener);
+  },
+  // Gizli eklenti köprüleri (bkz. app/src/extensions). Eklenti kapalıyken
+  // hiçbir arayüz bunları çağırmaz.
+  getExtensionFlags() {
+    return ipcRenderer.invoke("grid:get-extension-flags");
+  },
+  broadcast(payload) {
+    return ipcRenderer.invoke("grid:broadcast", payload);
+  },
+  submitAll() {
+    return ipcRenderer.invoke("grid:submit-all");
+  },
+  onBroadcastProgress(callback) {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on("grid:broadcast-progress", listener);
+    return () => ipcRenderer.removeListener("grid:broadcast-progress", listener);
   },
 });

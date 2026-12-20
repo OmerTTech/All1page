@@ -1,4 +1,13 @@
+import { useEffect, useRef, useState } from "react";
 import { t } from "../../i18n";
+
+const REFRESH_MENU_W = 540;
+
+const isTypingTarget = (el) =>
+  !!el &&
+  (el.tagName === "INPUT" ||
+    el.tagName === "TEXTAREA" ||
+    el.isContentEditable === true);
 
 function EyeIcon({ hidden }) {
   return (
@@ -27,6 +36,33 @@ function EyeIcon({ hidden }) {
   );
 }
 
+// Panel başlığı (URL / ▶ / ✕) aç-kapa simgesi: çerçeve + üstteki başlık
+// şeridi. Gizliyken şerit kaybolur ve içerik yukarı taşınır (yukarı ok).
+function PanelHeaderIcon({ hidden }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-4 w-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      {hidden ? (
+        <>
+          <path d="M3 8.5h18" opacity="0.28" />
+          <path d="M9 17.5l3-3 3 3" />
+        </>
+      ) : (
+        <path d="M3 8.5h18" />
+      )}
+    </svg>
+  );
+}
+
 function AccountIcon() {
   return (
     <svg
@@ -45,6 +81,28 @@ function AccountIcon() {
   );
 }
 
+// Birleştirme simgesi: iki ayrı panelden çıkıp tek yönde birleşen yol.
+// Eski "⇉" oku ne yaptığını anlatmıyordu; bu çatal-ok her boyutta
+// "iki şey tek şeye birleşiyor" olarak okunuyor.
+function MergeIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-4 w-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3.5 4.5 11 12l-7.5 7.5" />
+      <path d="M11 12h7" />
+      <path d="M15.5 9 19.5 12l-4 3" />
+    </svg>
+  );
+}
+
 export default function Toolbar({
   layout,
   setLayout,
@@ -53,8 +111,12 @@ export default function Toolbar({
   activeCount,
   panelCount,
   reloadAll,
+  reloadOpenPanels,
+  openClosedPanels,
   autoHide,
   setAutoHide,
+  headersHidden,
+  onToggleHeaders,
   toggleFullscreen,
   isFullscreen,
   lang,
@@ -63,11 +125,93 @@ export default function Toolbar({
   setStack,
   swapMode,
   onToggleSwap,
-  onOpenSettings,
-  onInjectPrompt,
+  mergeMode,
+  onToggleMerge,
   chromeMode,
   onOpenChromeLogin,
+  onOpenSettings,
+  fpsMode,
+  onToggleFps,
+  extensions = [],
+  onOpenExtension,
 }) {
+  // ⟳ düğmesi artık doğrudan işlem yapmaz; 3 seçenekli küçük bir panel açar.
+  // Panel toolbar'ın overflow-x-auto alanı tarafından kırpılmaması için fixed
+  // konumlandırılır ve düğmenin ekran koordinatına göre yerleştirilir.
+  const [refreshOpen, setRefreshOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState({ left: 0, top: 0 });
+  const refreshRef = useRef(null);
+  const handlersRef = useRef({ reloadOpenPanels, reloadAll, openClosedPanels });
+  handlersRef.current = { reloadOpenPanels, reloadAll, openClosedPanels };
+
+  useEffect(() => {
+    if (!refreshOpen) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setRefreshOpen(false);
+        return;
+      }
+      if (isTypingTarget(e.target)) return;
+      const run = {
+        "1": handlersRef.current.reloadOpenPanels,
+        "2": handlersRef.current.reloadAll,
+        "3": handlersRef.current.openClosedPanels,
+      }[e.key];
+      if (!run) return;
+      e.preventDefault();
+      run();
+      setRefreshOpen(false);
+    };
+    const onDown = (e) => {
+      if (refreshRef.current && !refreshRef.current.contains(e.target)) {
+        setRefreshOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDown);
+    };
+  }, [refreshOpen]);
+
+  const toggleRefresh = (e) => {
+    if (refreshOpen) {
+      setRefreshOpen(false);
+      return;
+    }
+    const r = e.currentTarget.getBoundingClientRect();
+    setMenuPos({
+      left: Math.min(
+        Math.max(8, r.left + r.width / 2 - REFRESH_MENU_W / 2),
+        Math.max(8, window.innerWidth - REFRESH_MENU_W - 8)
+      ),
+      top: r.bottom + 8,
+    });
+    setRefreshOpen(true);
+  };
+
+  const refreshOptions = [
+    {
+      key: "1",
+      label: t(lang, "refreshOnly"),
+      hint: t(lang, "refreshOnlyHint"),
+      run: reloadOpenPanels,
+    },
+    {
+      key: "2",
+      label: t(lang, "refreshAndOpen"),
+      hint: t(lang, "refreshAndOpenHint"),
+      run: reloadAll,
+    },
+    {
+      key: "3",
+      label: t(lang, "openClosed"),
+      hint: t(lang, "openClosedHint"),
+      run: openClosedPanels,
+    },
+  ];
+
   return (
     <header
       data-toolbar
@@ -82,8 +226,7 @@ export default function Toolbar({
             v{version}
           </span>
         )}
-        {/* TEST rozeti — yayın için gizlendi */}
-      </div>
+              </div>
 
       <div
         className="flex border border-[var(--c-border)] rounded-xl overflow-hidden shadow-sm"
@@ -163,10 +306,61 @@ export default function Toolbar({
         </label>
       )}
 
+
       <div className="flex items-center gap-1.5">
-        <button className="btn-icon" onClick={reloadAll} title={t(lang, "reloadAllHint")}>
-          ⟳
-        </button>
+        <div className="relative" ref={refreshRef}>
+          <button
+            className={
+              "btn-icon" +
+              (refreshOpen
+                ? " border-[#7ab3ff] text-[#b9d4ff] bg-[#2f6bff]/15 ring-2 ring-[#2f6bff]/50"
+                : "")
+            }
+            onClick={toggleRefresh}
+            title={t(lang, "refreshMenuTitle")}
+            aria-label={t(lang, "refreshMenuTitle")}
+            aria-expanded={refreshOpen}
+          >
+            ⟳
+          </button>
+          {refreshOpen && (
+            <div
+              role="dialog"
+              aria-label={t(lang, "refreshMenuTitle")}
+              style={{ left: menuPos.left, top: menuPos.top, width: REFRESH_MENU_W }}
+              className="fixed z-[300] rounded-xl border border-[var(--c-border)] bg-[var(--c-modal)] p-2.5 shadow-2xl backdrop-blur-sm"
+            >
+              <div className="mb-1.5 px-1 text-[10px] font-bold text-[var(--c-text-mute)]">
+                {t(lang, "refreshMenuTitle")}
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {refreshOptions.map((o) => (
+                  <button
+                    key={o.key}
+                    onClick={() => {
+                      o.run();
+                      setRefreshOpen(false);
+                    }}
+                    className="flex flex-col items-start gap-1 rounded-lg border border-[var(--c-border)] bg-[var(--c-chip)] px-2.5 py-2 text-left cursor-pointer hover:border-[#4a7dfc] hover:bg-[#2f6bff]/10"
+                  >
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--c-text)]">
+                      <span className="inline-flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded bg-[#2f6bff] text-[10px] font-bold text-white">
+                        {o.key}
+                      </span>
+                      {o.label}
+                    </span>
+                    <span className="text-[10px] leading-snug text-[var(--c-text-mute)]">
+                      {o.hint}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-2 text-center text-[10px] text-[var(--c-text-faint)]">
+                {t(lang, "refreshMenuKeys")}
+              </div>
+            </div>
+          )}
+        </div>
         <button
           className={
             "btn-icon" +
@@ -175,44 +369,63 @@ export default function Toolbar({
               : "")
           }
           onClick={onToggleSwap}
-          title={t(lang, "swapHint")}
+          title={t(lang, "swapHint") + " (Ctrl+Shift+S)"}
         >
           ⇄
+        </button>
+        <button
+          className={
+            "btn-icon" +
+            (mergeMode
+              ? " border-[#7a4dff] text-[#cbb6ff] bg-[#7a4dff]/15 ring-2 ring-[#7a4dff]/60"
+              : "")
+          }
+          onClick={onToggleMerge}
+          title={t(lang, "mergeHint") + " (Ctrl+Shift+M)"}
+          aria-label={t(lang, "mergeHint")}
+          aria-pressed={mergeMode}
+        >
+          <MergeIcon />
         </button>
       </div>
 
       <div className="flex items-center gap-1.5 ml-auto">
+        {/* Gizli eklenti düğmeleri: yalnız açık eklentiler için çizilir
+            (bkz. app/src/extensions/registry.js). Varsayılan: hiçbiri. */}
+        {extensions.map((ext) => (
+          <button
+            key={ext.id}
+            className="btn-icon"
+            onClick={() => onOpenExtension?.(ext.id)}
+            title={t(lang, ext.titleKey)}
+            aria-label={t(lang, ext.titleKey)}
+          >
+            {ext.icon}
+          </button>
+        ))}
         {chromeMode && (
           <button
             className="btn-icon"
             onClick={onOpenChromeLogin}
-            title="Hesap ekle/giriş yap (Chrome açılır)"
-            aria-label="Hesap ekle"
+            title={t(lang, "addAccount")}
+            aria-label={t(lang, "addAccount")}
           >
             <AccountIcon />
           </button>
         )}
         <button
-          className="btn-icon"
-          onClick={onInjectPrompt}
-          title={t(lang, "promptTemplatesSoon")}
-          disabled
-          aria-disabled="true"
+          className={
+            "btn-icon" +
+            (headersHidden
+              ? " border-[#7a4dff] text-[#cbb6ff] bg-[#7a4dff]/15 ring-2 ring-[#7a4dff]/60"
+              : "")
+          }
+          onClick={onToggleHeaders}
+          title={t(lang, headersHidden ? "headersShow" : "headersHide")}
+          aria-label={t(lang, "headersHide")}
+          aria-pressed={!!headersHidden}
         >
-          <svg
-            viewBox="0 0 24 24"
-            className="h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            <line x1="8" y1="9" x2="16" y2="9" />
-            <line x1="8" y1="13" x2="13" y2="13" />
-          </svg>
+          <PanelHeaderIcon hidden={headersHidden} />
         </button>
         <button
           className={
@@ -222,11 +435,9 @@ export default function Toolbar({
               : "")
           }
           onClick={() => setAutoHide((v) => !v)}
-          title={
-            autoHide
-              ? "Fareyi pencerenin üst kenarına getirince çubuk görünür"
-              : "Çubuğu gizler; fare üst kenara gelince gösterir"
-          }
+          title={t(lang, autoHide ? "autoHideOnHint" : "autoHideOffHint")}
+          aria-label={t(lang, "autoHideOffHint")}
+          aria-pressed={!!autoHide}
         >
           <EyeIcon hidden={autoHide} />
         </button>
@@ -236,6 +447,20 @@ export default function Toolbar({
           title={isFullscreen ? t(lang, "exitFullscreen") : t(lang, "fullscreen")}
         >
           {isFullscreen ? "⤢" : "⛶"}
+        </button>
+        <button
+          className={
+            "btn-icon" +
+            (fpsMode
+              ? " border-[#ffb27a] text-[#ffd7a8] bg-[#ffb27a]/15 ring-2 ring-[#ffb27a]/50"
+              : "")
+          }
+          onClick={onToggleFps}
+          title={t(lang, fpsMode ? "fpsModeOn" : "fpsModeOff")}
+          aria-pressed={fpsMode}
+          aria-label={t(lang, fpsMode ? "fpsModeOn" : "fpsModeOff")}
+        >
+          ⚡
         </button>
         <button className="btn-icon" onClick={onOpenSettings} title={t(lang, "settingsTitle")}>
           ⚙️

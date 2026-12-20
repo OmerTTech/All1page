@@ -1,11 +1,25 @@
 "use strict";
 
-const { app, BrowserWindow, WebContentsView, ipcMain, shell, session, screen, webContents } = require("electron");
+const {
+  app,
+  BrowserWindow,
+  WebContentsView,
+  ipcMain,
+  shell,
+  session,
+  screen,
+  webContents,
+  desktopCapturer,
+} = require("electron");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const updater = require("./updater");
 const chromeProfile = require("./chrome-import");
 const chromeSession = require("./chrome-session");
+const fs = require("fs");
+const launcher = require("./launcher");
+const { findWorkspace } = require("./workspaces");
+const broadcastExt = require("./extensions/broadcast");
 
 // Chrome profili oturum köprüsü (CDP):
 // Electron, kopya profilin çerez DB'sine DOKUNMAZ. Açılışta kopya profili
@@ -105,6 +119,110 @@ let settingsHidden = false; // ayarlar açıkken paneller gizli mi
 // Aradaki bant (histerezis) çırpınmayı önler.
 const REVEAL_ZONE = 6;
 const HIDE_THRESHOLD = 90;
+
+// Açılış ekranında seçilen düzen; ana pencere bir kez okur.
+let launchConfig = null;
+let launching = false;
+
+// Ultra FPS modu: 20-40 panel aynı anda oluşturulup yüklendiğinde ana süreç
+// kilitlenebiliyor. Bu modda paneller küçük gruplarla açılır; arka plandaki
+// panellerin timer/animasyonları kısılır, sesleri kapatılır ve sayfalara
+// hafif bir performans CSS'i enjekte edilir.
+let fpsMode = false;
+const FPS_BATCH = 2;
+const FPS_INTERVAL_MS = 300;
+const FPS_CSS = [
+  "*, *::before, *::after {",
+  "  animation-duration: 0.001ms !important;",
+  "  animation-iteration-count: 1 !important;",
+  "  transition-duration: 0.001ms !important;",
+  "  scroll-behavior: auto !important;",
+  "  will-change: auto !important;",
+  "}",
+].join("\n");
+/** @type {Map<number, string>} fps modunda açılmayı bekleyen paneller (id → url) */
+const pendingViews = new Map();
+let createTimer = null;
+/** @type {Map<number, string>} webContents.id → eklenen CSS anahtarı */
+const fpsCssKeys = new Map();
+
+function injectFpsCss(wc) {
+  if (!wc || wc.isDestroyed()) return;
+  const old = fpsCssKeys.get(wc.id);
+  const apply = () => {
+    if (!wc.isDestroyed()) {
+      wc.insertCSS(FPS_CSS)
+        .then((key) => fpsCssKeys.set(wc.id, key))
+        .catch(() => {});
+    }
+  };
+  if (old) {
+    fpsCssKeys.delete(wc.id);
+    wc.removeInsertedCSS(old).then(apply).catch(apply);
+  } else {
+    apply();
+  }
+}
+
+function applyFpsToView(wc, on = fpsMode) {
+  if (!wc || wc.isDestroyed()) return;
+  try {
+    wc.setBackgroundThrottling(on);
+  } catch {
+    /* desteklenmeyen sürüm */
+  }
+  try {
+    wc.setAudioMuted(on);
+  } catch {
+    /* desteklenmeyen sürüm */
+  }
+  if (on) injectFpsCss(wc);
+  else {
+    const key = fpsCssKeys.get(wc.id);
+    if (key) {
+      fpsCssKeys.delete(wc.id);
+      wc.removeInsertedCSS(key).catch(() => {});
+    }
+  }
+}
+
+// Mod değişince açık panellere de uygulanır; kapanırken bekleyen açılışlar
+// hemen tamamlanır.
+function setFpsMode(on) {
+  fpsMode = !!on;
+  for (const id of Object.keys(views)) {
+    const wc = views[id] && views[id].view && views[id].view.webContents;
+    applyFpsToView(wc, fpsMode);
+  }
+  if (!fpsMode) flushPendingViews();
+}
+
+// Bekleyen panelleri azar azar oluşturur. Normal modda hepsi tek seferde.
+function flushPendingViews() {
+  if (!win || win.isDestroyed()) return;
+  let budget = fpsMode ? FPS_BATCH : pendingViews.size;
+  while (budget-- > 0 && pendingViews.size) {
+    const [id, url] = pendingViews.entries().next().value;
+    pendingViews.delete(id);
+    if (views[id]) continue;
+    const view = createView(id);
+    win.contentView.addChildView(view);
+    views[id] = { id, view };
+    view.webContents.loadURL(sanitizeUrl(url) || DEFAULT_URL);
+    applyFpsToView(view.webContents);
+    const b = lastBounds[id];
+    if (b) {
+      view.setBounds(b);
+      if (!settingsHidden && !sleeping.has(Number(id))) view.setVisible(b.width > 4 && b.height > 4);
+    }
+  }
+  if (pendingViews.size) {
+    if (!createTimer) createTimer = setInterval(flushPendingViews, FPS_INTERVAL_MS);
+  } else if (createTimer) {
+    clearInterval(createTimer);
+    createTimer = null;
+  }
+}
 
 function pollCursor() {
   if (!win || win.isDestroyed() || !autoHideOn) return;
@@ -230,9 +348,74 @@ function updatePanelOrder(rects) {
   panelOrder = order.flat().map((p) => p.id);
 }
 
+// Farenin altındaki panel (Ctrl+W hedefi için yedek).
+function panelIdAtCursor() {
+  if (!win || win.isDestroyed()) return null;
+  let p;
+  let cb;
+  try {
+    p = screen.getCursorScreenPoint();
+    cb = win.getContentBounds();
+  } catch {
+    return null;
+  }
+  let best = null;
+  let bestArea = Infinity;
+  for (const [k, b] of Object.entries(lastBounds)) {
+    const id = Number(k);
+    if (!b || b.width <= 4 || b.height <= 4) continue;
+    if (!views[id] || sleeping.has(id)) continue;
+    const x = cb.x + b.x;
+    const y = cb.y + b.y;
+    if (p.x >= x && p.x <= x + b.width && p.y >= y && p.y <= y + b.height) {
+      const area = b.width * b.height;
+      if (area < bestArea) {
+        bestArea = area;
+        best = id;
+      }
+    }
+  }
+  return best;
+}
+
+// Ctrl+W hedefi: odaktaki panel → farenin altındaki panel → son odak → ilk panel.
+function closeTargetForShortcut() {
+  const f = webContents.getFocusedWebContents();
+  if (f && !f.isDestroyed()) {
+    for (const [k, v] of Object.entries(views)) {
+      if (v && !v.view.webContents.isDestroyed() && v.view.webContents.id === f.id) return Number(k);
+    }
+  }
+  const atCursor = panelIdAtCursor();
+  if (atCursor != null) return atCursor;
+  if (focusedPanelId != null && views[focusedPanelId] && !sleeping.has(Number(focusedPanelId))) {
+    return Number(focusedPanelId);
+  }
+  const first = panelOrder.find((id) => views[id] && !sleeping.has(Number(id)));
+  return first != null ? Number(first) : null;
+}
+
 function wirePanelSwitch(wc) {
   wc.on("before-input-event", (event, input) => {
     if (input.type !== "keyDown" || !input.control || input.alt || input.meta) return;
+    // Ctrl+W: odaktaki paneli kapatır (hücre boşalır). Türkçe klavyede "w"
+    // tuşu "ü" üretebildiği için Ctrl+ü de kabul edilir.
+    const key = String(input.key || "").toLowerCase();
+    if ((key === "w" || key === "ü") && !input.shift) {
+      const id = closeTargetForShortcut();
+      if (id != null && win && !win.isDestroyed()) win.webContents.send("grid:close-panel", { id });
+      event.preventDefault();
+      return;
+    }
+    // Ctrl+Shift+S / Ctrl+Shift+M: swap ve merge modları. Odak bir sitenin
+    // içindeyken tuş renderer'a ulaşmadığı için burada yakalanıp iletilir.
+    if (input.shift && (key === "s" || key === "m")) {
+      if (win && !win.isDestroyed()) {
+        win.webContents.send("grid:shortcut", { action: key === "s" ? "swap" : "merge" });
+      }
+      event.preventDefault();
+      return;
+    }
     if (input.key !== "Tab") return;
     if (focusPanelBy(input.shift ? -1 : 1)) event.preventDefault();
   });
@@ -571,16 +754,15 @@ ipcMain.on("grid:sync-panels", (_event, panels) => {
     if (!Number.isFinite(id) || id < 0) continue;
     active.add(id);
     panelOrder.push(id);
-    if (!views[id]) {
-      const view = createView(id);
-      win.contentView.addChildView(view);
-      views[id] = { id, view };
-      view.webContents.loadURL(sanitizeUrl(p.url) || DEFAULT_URL);
-    }
+    if (!views[id] && !pendingViews.has(id)) pendingViews.set(id, p.url);
+  }
+  for (const id of [...pendingViews.keys()]) {
+    if (!active.has(id)) pendingViews.delete(id);
   }
   for (const id of Object.keys(views)) {
     if (!active.has(Number(id))) destroyView(Number(id));
   }
+  flushPendingViews();
 });
 
 ipcMain.on("grid:set-layout", (_event, rects, order) => {
@@ -638,62 +820,6 @@ ipcMain.on("grid:reload", (_event, id) => {
   if (v) v.view.webContents.reload();
 });
 
-// Sabit şablonu açık olan Gemini panelinin prompt kutusuna yazar.
-// Odaklı webContents bir Gemini paneliyse onu hedefler, değilse ilk Gemini panelini.
-ipcMain.handle("grid:inject-prompt", (_event, text) => {
-  const snippet = String(text || "").trim();
-  if (!snippet) return { ok: false, reason: "empty" };
-
-  const geminiEntries = Object.entries(views).filter(([, v]) => {
-    try {
-      return new URL(v.view.webContents.getURL()).hostname === "gemini.google.com";
-    } catch {
-      return false;
-    }
-  });
-  if (geminiEntries.length === 0) return { ok: false, reason: "no-gemini" };
-
-  const focused = webContents.getFocusedWebContents();
-  let target = geminiEntries.find(([, v]) => v.view.webContents.id === focused.id);
-  if (!target) target = geminiEntries[0];
-
-  const script =
-    "(() => {" +
-    "const text = " + JSON.stringify(snippet) + ";" +
-    "const isVisible = (el) => {" +
-    "  const r = el.getBoundingClientRect();" +
-    "  return r && r.width > 0 && r.height > 0;" +
-    "};" +
-    "const roots = [" +
-    "  ...document.querySelectorAll('rich-textarea textarea')," +
-    "  ...document.querySelectorAll('div.ql-editor[contenteditable=\"true\"]')," +
-    "  ...document.querySelectorAll('[contenteditable=\"true\"]')," +
-    "  ...document.querySelectorAll('textarea')" +
-    "];" +
-    "const el = roots.find(isVisible);" +
-    "if (!el) return 'NOT_FOUND';" +
-    "el.focus();" +
-    "if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {" +
-    "  const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;" +
-    "  setter.call(el, text);" +
-    "  el.dispatchEvent(new Event('input', { bubbles: true }));" +
-    "} else {" +
-    "  const range = document.createRange();" +
-    "  range.selectNodeContents(el);" +
-    "  const sel = window.getSelection();" +
-    "  sel.removeAllRanges();" +
-    "  sel.addRange(range);" +
-    "  document.execCommand('insertText', false, text);" +
-    "}" +
-    "return 'OK';" +
-    "})()";
-
-  return target[1].view.webContents
-    .executeJavaScript(script, true)
-    .then((result) => ({ ok: result === "OK", reason: String(result || "error") }))
-    .catch((e) => ({ ok: false, reason: String(e && e.message || "error") }));
-});
-
 ipcMain.on("grid:back", (_event, id) => {
   const v = views[id];
   if (v && v.view.webContents.navigationHistory.canGoBack()) v.view.webContents.navigationHistory.goBack();
@@ -720,9 +846,119 @@ ipcMain.on("grid:sleep", (_event, id) => {
   }
 });
 
+// "Kapalıları aç": uykudaki panelleri konumlarıyla geri getirir.
+ipcMain.on("grid:wake-all", () => {
+  for (const id of [...sleeping]) {
+    const v = views[id];
+    sleeping.delete(id);
+    if (!v || v.view.webContents.isDestroyed()) continue;
+    if (lastBounds[id]) {
+      v.view.setBounds(lastBounds[id]);
+      v.view.setVisible(true);
+    }
+  }
+});
+
+// Açılış ekranı yeni bir düzen kurmadan önce tüm görünümleri kapatır.
+ipcMain.handle("grid:reset-all", () => {
+  for (const id of Object.keys(views)) destroyView(Number(id));
+  pendingViews.clear();
+  panelOrder = [];
+  focusedPanelId = null;
+  return { ok: true };
+});
+
+ipcMain.on("grid:set-fps-mode", (_event, on) => setFpsMode(!!on));
+
+ipcMain.on("grid:set-fullscreen", (_event, on) => {
+  if (win && !win.isDestroyed()) win.setFullScreen(!!on);
+});
+
+// Açılış ekranının config'i yalnız bir kez verilir (yeniden yüklemede tekrar
+// uygulanıp kullanıcının değiştirdiği düzeni ezmesin).
+ipcMain.handle("grid:get-launch-config", () => {
+  const cfg = launchConfig;
+  launchConfig = null;
+  return cfg;
+});
+
+ipcMain.handle("grid:get-show-launcher", () => launcher.read().showLauncher);
+ipcMain.on("grid:set-show-launcher", (_event, on) => launcher.setShowLauncher(!!on));
+
+// Gizli eklentiler: ALL1PAGE_EXTENSIONS=broadcast,... ile açılır.
+ipcMain.handle("grid:get-extension-flags", () =>
+  String(process.env.ALL1PAGE_EXTENSIONS || "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean)
+);
+
+broadcastExt.register(ipcMain, {
+  webContentsFor: (id) => (views[id] ? views[id].view.webContents : null),
+  allWebContents: () =>
+    panelOrder.filter((id) => views[id] && !sleeping.has(Number(id))).map((id) => views[id].view.webContents),
+});
+
+/* ------------------------- Demo / ekran görüntüsü ------------------------- */
+
+// --demo: açılış ekranı atlanır, "Araştırma masası" hazır alanı başlıksız,
+// gizli araç çubuğu ve tam ekranla kurulur (LinkedIn/README görselleri için).
+// --shot: ek olarak 35, 55 ve 80. saniyede tüm ekranın görüntüsü
+// Masaüstü\All1page-screenshots klasörüne PNG olarak kaydedilir.
+const DEMO = process.argv.includes("--demo") || process.env.ALL1PAGE_DEMO === "1";
+const SHOT = process.argv.includes("--shot");
+
+function demoWorkspaceId() {
+  const arg = process.argv.find((a) => a.startsWith("--workspace="));
+  return arg ? arg.split("=")[1] : "research";
+}
+
+async function captureScreen(tag) {
+  try {
+    const d = screen.getPrimaryDisplay();
+    const size = {
+      width: Math.round(d.size.width * d.scaleFactor),
+      height: Math.round(d.size.height * d.scaleFactor),
+    };
+    const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: size });
+    if (!sources.length) return;
+    const dir = path.join(app.getPath("desktop"), "All1page-screenshots");
+    fs.mkdirSync(dir, { recursive: true });
+    const out = path.join(dir, "all1page-" + demoWorkspaceId() + "-" + tag + ".png");
+    fs.writeFileSync(out, sources[0].thumbnail.toPNG());
+    console.log("[demo] ekran görüntüsü:", out);
+  } catch (e) {
+    console.warn("[demo] ekran görüntüsü alınamadı:", e.message);
+  }
+}
+
 /* ------------------------- Yaşam döngüsü ------------------------- */
 
 app.whenReady().then(async () => {
+  if (DEMO) {
+    const ws = findWorkspace(demoWorkspaceId()) || findWorkspace("research");
+    launchConfig = {
+      rows: ws.rows,
+      cols: ws.cols,
+      panels: ws.panels,
+      fpsMode: false,
+      headersHidden: true,
+      autoHide: true,
+      stack: false,
+      fullscreen: true,
+    };
+  } else {
+    const prefs = launcher.read();
+    if (prefs.showLauncher) {
+      launching = true;
+      launchConfig = await launcher.show();
+      if (!launchConfig) {
+        app.quit();
+        return;
+      }
+    }
+  }
+
   // Chrome oturum köprüsü: kopyadan çözülmüş çerezleri bu session'a aktar.
   // Pencere/paneller bu adımdan SONRA açılır ki Google hesapları girişli gelsin.
   if (chromeProfile.isEnabled()) {
@@ -738,13 +974,28 @@ app.whenReady().then(async () => {
   }
 
   createWindow();
-  updater.initUpdater(() => win);
-  updater.checkForUpdatesSoon(() => win);
+  launching = false;
+  if (DEMO && SHOT) {
+    for (const [sec, tag] of [
+      [35, "1"],
+      [55, "2"],
+      [80, "3"],
+    ]) {
+      setTimeout(() => captureScreen(tag), sec * 1000);
+    }
+  }
+  // Demo çekiminde güncelleme bandı görüntüye girmesin.
+  if (!DEMO) {
+    updater.initUpdater(() => win);
+    updater.checkForUpdatesSoon(() => win);
+  }
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
 
 app.on("window-all-closed", () => {
+  // Açılış ekranı kapanıp ana pencere henüz açılmamışken çıkma.
+  if (launching) return;
   if (process.platform !== "darwin") app.quit();
 });
